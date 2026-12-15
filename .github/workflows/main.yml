@@ -12,13 +12,19 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v3
+          java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
-      - name: Prepare debug keystore
+      - name: Accept Android SDK licenses
         run: |
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
+      - name: Prepare debug keystore and env
+        run: |
+          [ -f .env ] || touch .env
           if [ ! -f debug.keystore ]; then
             keytool -genkeypair -v -keystore debug.keystore \
               -storepass android -alias androiddebugkey -keypass android \
@@ -26,7 +32,7 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
       - name: Build APK and AAB
-        run: gradle :app:assembleDebug :app:bundleDebug
+        run: gradle :app:assembleDebug :app:bundleDebug --no-configuration-cache
       - uses: actions/upload-artifact@v4
         with:
           name: badminton-league-apk
