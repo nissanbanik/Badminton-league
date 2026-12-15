@@ -16,11 +16,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
-      - name: Accept Android SDK licenses
+      - name: Install Android SDK 36.1 & accept licenses
         run: |
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
-            yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          SDKMGR="$(command -v sdkmanager || find "$SDK_DIR" -type f -name sdkmanager 2>/dev/null | head -n 1)"
+          if [ -n "$SDKMGR" ]; then
+            yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
+            "$SDKMGR" --install "platforms;android-36.1" "build-tools;36.0.0"
           fi
       - name: Prepare debug keystore and env
         run: |
@@ -32,7 +34,7 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
       - name: Build APK and AAB
-        run: gradle :app:assembleDebug :app:bundleDebug --no-configuration-cache
+        run: gradle :app:assembleDebug :app:bundleDebug --no-daemon --no-configuration-cache --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: badminton-league-apk
